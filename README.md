@@ -1,6 +1,5 @@
 # RASTRO DOMAIN
 
-![RASTRO DOMAIN](assets/rastro-logo.png)
 
 Extensión de navegador del **Kit RASTRO** (hermana de RASTRO IP) para investigar un dominio, URL o dirección de correo en una sola consulta: registro, registrador, DNS, alojamiento, certificados, histórico e indicadores de phishing, con una **captura alargada lista para pegar en un atestado**.
 
