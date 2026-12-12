@@ -1,92 +1,75 @@
 # RASTRO DOMAIN
 
-Extensión de navegador del **Kit RASTRO** (hermana de [RASTRO IP](../../)) para investigar un **nombre de dominio** en una única consulta: quién lo registró, dónde apunta su DNS y qué empresa aloja el servidor detrás. Pensada para trabajo de campo en ciberdelincuencia: phishing, fraude, extorsión, venta de datos, infraestructura de C2, etc.
+![RASTRO DOMAIN](assets/rastro-logo.png)
 
-![Pestaña Resumen de RASTRO DOMAIN](screenshots/01-resumen.png)
+Extensión de navegador del **Kit RASTRO** (hermana de RASTRO IP) para investigar un dominio, URL o dirección de correo en una sola consulta: registro, registrador, DNS, alojamiento, certificados, histórico e indicadores de phishing, con una **captura alargada lista para pegar en un atestado**.
 
-## Por qué existe
+## Funciones
 
-Cuando un dominio aparece en una investigación (un correo de phishing, una web fraudulenta, un anuncio de venta de datos, el remitente de una extorsión), las primeras preguntas suelen ser siempre las mismas:
+**Entrada**: dominio, URL, correo (también «Nombre <a@b.com>»), texto libre o formas desactivadas (`ejemplo[.]com`, `hxxps://`). Clic derecho → «RASTRO DOMAIN: analizar» sobre selecciones y enlaces. Atajo `Alt+Shift+D`. Expediente y **fecha/hora del hecho**.
 
-1. **¿Quién lo registró y cuándo?** — el registrador, la fecha de alta y de expiración dicen mucho: un dominio con pocos días de vida es un indicador clásico (no una prueba) de infraestructura de usar y tirar.
-2. **¿A qué servidor apunta y quién lo aloja?** — la IP resuelta y su ISP/ASN permiten saber si hay que dirigir una solicitud a un hosting concreto, a un proveedor de nube pública o a un CDN, mucho antes de tramitar un oficio.
-3. **¿Qué más cuelga de ahí?** — servidores de nombre, correo (MX) y registros TXT (SPF) dan pistas sobre qué otros servicios usa el mismo actor.
+**Fuentes automáticas (sin claves API, en paralelo)**
 
-Normalmente esto exige abrir cinco o seis pestañas (WHOIS, DNS, IPinfo, RIPE, VirusTotal…) y copiar datos a mano a la nota del expediente. RASTRO DOMAIN hace esas consultas automáticamente, en paralelo, y deja el resultado listo para pegar en el atestado o exportar como prueba.
-
-## Qué hace exactamente
-
-- **Reconoce el objetivo** a partir de un dominio suelto, una URL completa, una dirección de correo electrónico (se queda con el dominio del remitente, útil en phishing) o texto copiado de un log; también funciona por clic derecho → *"RASTRO DOMAIN: analizar"* sobre cualquier selección de una página.
-- **Distingue el host investigado del dominio registrable.** Si analizas `login.soporte-banco-ejemplo.com`, el DNS se resuelve sobre ese host exacto (el que de verdad se usó en el ataque), pero el WHOIS/RDAP se consulta sobre `soporte-banco-ejemplo.com` (el objeto que realmente existe en el registro) — y el informe avisa de esa diferencia, porque un subdominio de phishing puede colgar de un dominio legítimo comprometido.
-- **WHOIS/RDAP del dominio**: registrador, ID IANA, fechas de creación/actualización/expiración, estado del dominio, entidades del registro (registrante, administrativo, técnico, abuso) cuando el registrador las publica.
-- **DNS del host**: registros A, AAAA, NS, MX y TXT, resueltos vía DNS-over-HTTPS (Google), en paralelo.
-- **Empresa/ISP que aloja el servidor**: a partir de la IP resuelta, geolocalización aproximada, ISP/organización, ASN, prefijo anunciado y el registro RDAP del rango — la misma cadena de evidencia que usa RASTRO IP, reutilizada aquí para responder "¿quién aloja esto?".
-- **Detección heurística de proveedores** habituales de DNS y correo a partir del nombre de los servidores (Cloudflare, Google, Microsoft 365, OVH, IONOS, GoDaddy, etc.) y aviso cuando el hosting coincide con nube pública/VPN/proxy/CDN — para no atribuir el dominio a un alojamiento dedicado sin más contraste.
-- **Valoración operativa** con lectura orientativa de los datos: antigüedad del dominio, vencimiento próximo, ausencia de datos de titular (privacidad del registrador vs. ocultación), estado DNSSEC.
-- **Campo de expediente/referencia**, **historial local** de consultas y **hash SHA-256** del informe generado en el propio navegador, para poder acreditar después que un informe exportado no se ha modificado.
-- **Pivotes** a ICANN Lookup, who.is, DomainTools, crt.sh, VirusTotal, URLScan, Wayback Machine, MXToolbox, SecurityTrails, Spamhaus DBL, Google y, si hay IP resuelta, VirusTotal/AbuseIPDB/Shodan sobre el servidor.
-- **Trazabilidad de fuentes** (qué se consultó, cuánto tardó, si falló y por qué) y **exportación** a TXT, HTML o impresión/PDF.
-
-No requiere claves API ni backend propio: todo corre en el navegador y las consultas van directas a cada fuente pública.
-
-## Capturas
-
-| Resumen | Registro / WHOIS | Servidores y DNS |
-|---|---|---|
-| ![Resumen](screenshots/01-resumen.png) | ![Registro / WHOIS](screenshots/02-registro-whois.png) | ![Servidores y DNS](screenshots/03-servidores-dns.png) |
-
-*Capturas generadas con datos de ejemplo (`soporte-verifica-cuenta.com`) para ilustrar el formato del informe; no corresponden a una investigación real.*
-
-## Fuentes consultadas
-
-| Fuente | Para qué |
+| Fuente | Aporta |
 |---|---|
-| [RDAP](https://rdap.org/) (agregador que redirige al registro autoritativo de cada TLD) | WHOIS estructurado del dominio: registrador, fechas, estado, entidades |
-| [Google Public DNS (DoH)](https://developers.google.com/speed/public-dns/docs/doh) | Registros A, AAAA, NS, MX, TXT |
-| [IPWhois](https://ipwho.is/) | Geolocalización aproximada del servidor |
-| [RIPEstat](https://stat.ripe.net/) | Prefijo, ASN y contacto de abuso del servidor |
-| RDAP regional (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC) | Registro del rango IP donde está el servidor |
+| RDAP del registro (bootstrap IANA) | Registrador, fechas, estado, DNSSEC |
+| RDAP del registrador | Contacto de abuso del registrador, titular (si es visible), WHOIS |
+| DNS-over-HTTPS (Google, respaldo Cloudflare) | A, AAAA, CNAME, NS, SOA, MX, TXT/SPF, DMARC, PTR |
+| crt.sh | Certificados emitidos, subdominios, primer certificado |
+| Wayback Machine | Primera y última captura archivada |
+| IPWhois · ipapi.is · RIPEstat · RDAP IP | Empresa que aloja, ASN, prefijo, ubicación, centro de datos, abuso del alojamiento |
 
-Los pivotes externos (VirusTotal, Shodan, crt.sh, etc.) **no se consultan automáticamente**: solo se abren cuando el investigador pulsa sobre ellos.
+**Análisis**: alertas por niveles (dominio recién registrado, suspendido o caducado, marcas y términos de phishing, homógrafos IDN, plataformas gratuitas, túneles y DNS dinámico, CDN que oculta el origen, aparcado, sinkhole, re-registro...). Valoración operativa con los requerimientos al registrador y al alojamiento/CDN, incluyendo la fecha del hecho. Pivotes agrupados con «abrir grupo».
+
+**Exportación**: **ficha resumen para atestado** (por defecto; 16 × 6,1 cm, menos de ¼ de folio A4: dominio, registrador, alta, expiración, titular, IP y empresa que aloja, país, DNS, correo, indicadores, fuentes y SHA-256; el PNG se inserta directamente a 16 cm) o **informe completo alargado**; (copiar imagen, PNG o PDF de página única alargada con texto buscable; ancho completo o estrecho), TXT, HTML, JSON con las respuestas originales y copia de texto. SHA-256 del informe y de cada archivo exportado, registrado en el historial (exportable a CSV).
 
 ## Instalación en Chrome o Edge
 
-1. Descarga y descomprime el ZIP (o clona el repositorio).
-2. Abre `chrome://extensions` en Chrome o `edge://extensions` en Edge.
-3. Activa **Modo de desarrollador**.
-4. Pulsa **Cargar descomprimida**.
-5. Selecciona la carpeta `RASTRO-DOMAIN-v0.2.0` (la que contiene `manifest.json`).
-6. Fija **RASTRO DOMAIN** en la barra del navegador.
+1. Descomprime el ZIP.
+2. Abre `chrome://extensions` o `edge://extensions` y activa **Modo de desarrollador**.
+3. **Cargar descomprimida** → carpeta `RASTRO-DOMAIN-v0.3.1`. Requiere Chrome/Edge 116+.
 
-## Uso
+Si actualizas desde la 0.2.0, elimina la anterior o pulsa «Actualizar»: hay permisos nuevos para las fuentes añadidas.
 
-1. Abre la extensión, pega un dominio/URL/correo, o selecciona texto en cualquier página y usa el menú contextual.
-2. Introduce opcionalmente el expediente/referencia del caso — se adjunta al informe y al historial.
-3. Revisa las pestañas **Resumen**, **Registro / WHOIS**, **Servidores y DNS**, **Pivotes OSINT**, **Fuentes** e **Historial**.
-4. Exporta el resultado (TXT, HTML o PDF vía impresión) para incorporarlo a la nota de investigación. El hash SHA-256 permite acreditar después que el archivo exportado no se modificó.
+## Uso para un atestado
 
-## Permisos y por qué se piden
+1. Introduce dominio/URL/correo, expediente y fecha/hora del hecho. **ANALIZAR**.
+2. Revisa alertas y pestañas; si algo falló, **Fuentes → Reintentar fallos**.
+3. **CAPTURA PARA ATESTADO** → **COPIAR IMAGEN** (Ctrl+V en el documento) o **DESCARGAR PNG/PDF**.
+4. Anota en la diligencia el SHA-256 del archivo si necesitas acreditar su integridad.
+
+## Permisos
 
 | Permiso | Motivo |
 |---|---|
-| `storage` | Guardar el último dominio, el expediente y el historial local. Nada sale del navegador salvo hacia las fuentes OSINT consultadas. |
-| `clipboardRead` | Botón "Pegar" para analizar un dominio copiado de otra herramienta. |
-| `contextMenus` | Menú "Analizar" al seleccionar texto en cualquier página. |
-| `host_permissions` | Limitado a las fuentes OSINT listadas arriba (`rdap.org`, Google DoH, IPWhois, RIPEstat y los 5 RDAP regionales). El registro RDAP autoritativo de algunos TLD puede residir en otro dominio al que `rdap.org` redirige; esa petición concreta depende de que el propio registro permita consultas entre orígenes (no todos lo hacen — ver Limitaciones). |
+| `storage` | Último dominio, expediente, historial y caché de bootstrap RDAP. |
+| `clipboardRead` / `clipboardWrite` | «Pegar» y copia de la captura/texto. |
+| `contextMenus` | Menú «Analizar» sobre selecciones y enlaces. |
+| `host_permissions` | Solo las fuentes de la tabla, IANA, rdap.org y los RDAP de registros y RIR principales. Los RDAP de registradores se consultan con CORS estándar. |
 
-## Limitaciones conocidas (léelas antes de usarla en un caso real)
+## Advertencias operativas
 
-- **RDAP no es universal.** Algunos ccTLD (dominios nacionales) no publican RDAP o no permiten consultas entre orígenes desde el navegador. En esos casos el WHOIS queda incompleto y la pestaña "Fuentes" lo señala como fallo, no lo oculta.
-- **El WHOIS puede estar oculto por privacidad.** Muchos registradores redactan los datos del titular por defecto o por normativa de protección de datos (GDPR y equivalentes). Que no aparezcan no es indicio de nada por sí solo.
-- **El dominio registrable se calcula con una heurística acotada**, no con la Public Suffix List completa. Para la mayoría de TLD (.com, .net, .org, .io, .es…) es correcto; para sufijos poco habituales puede fallar, y el propio informe muestra tanto el host investigado como el dominio registrable calculado para que el analista lo revise.
-- **Una IP no identifica a una persona.** El servidor puede estar en hosting compartido, VPN, proxy o detrás de un CDN — la extensión marca heurísticamente los casos más evidentes (Cloudflare, AWS, OVH…), pero esa marca tampoco es prueba concluyente.
-- **El historial y el hash del informe son continuidad operativa**, no sustituyen la cadena de custodia formal que exija el procedimiento correspondiente.
-
-Para una atribución sólida, solicita por separado al **registrador** los datos de abonado y al **proveedor de hosting** los registros de conexión, aportando siempre dominio o IP, fecha, hora exacta, zona horaria y, si procede, puerto de origen.
+El WHOIS/RDAP puede estar oculto por privacidad y algunos ccTLD (como **.es**) no publican RDAP: en ese caso usa el pivote al WHOIS de Red.es. Una IP resuelta no identifica a una persona: puede ser hosting compartido, CDN, VPN o proxy. Los indicadores de phishing son orientativos y deben contrastarse. crt.sh puede ser lento o no responder con dominios muy grandes. El historial y los hashes no sustituyen la cadena de custodia formal. Respeta las condiciones de uso de cada fuente.
 
 ## Privacidad
 
-No existe servidor propio de RASTRO DOMAIN ni telemetría. El dominio consultado se transmite directamente a las fuentes indicadas arriba para obtener el resultado. El último dominio, el expediente y el historial se conservan localmente en el navegador (`chrome.storage.local`) para dar continuidad al trabajo entre sesiones, y pueden borrarse en cualquier momento desde la pestaña Historial o desinstalando la extensión.
+Sin servidor propio ni telemetría. El dominio y la IP del servidor se envían directamente a las fuentes indicadas, sin cookies. Las IP no públicas no se envían. Historial en `chrome.storage.local`, borrable desde la pestaña Historial.
+
+## Estructura
+
+```
+manifest.json  background.js  popup.html  popup.css  popup.js
+lib/domain.js    extracción, dominio registrable, plataformas, IDN, léxico
+lib/ip.js        utilidades IP (compartidas con RASTRO IP)
+lib/sources.js   consultas paralelas, DoH con respaldo, bootstrap RDAP
+lib/model.js     modelo, alertas, valoración y texto canónico
+lib/pivots.js    pivotes externos
+lib/capture.js   ficha alargada en canvas
+lib/pdf.js       PDF mínimo sin dependencias
+assets/ icons/ fonts/
+```
+
+JavaScript plano, sin build ni dependencias. Tipografías bajo SIL OFL 1.1.
 
 ## Licencia
 
@@ -94,4 +77,4 @@ MIT. Consulta [LICENSE](LICENSE).
 
 ---
 
-Creado por **S3GAD3**. Módulo hermano de RASTRO IP dentro del Kit RASTRO.
+Creado por **S3GAD3**. Ver [CHANGELOG.md](CHANGELOG.md).
