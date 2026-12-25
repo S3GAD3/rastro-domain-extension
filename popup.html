@@ -3,40 +3,54 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>RASTRO · DOMAIN</title>
+  <title>RASTRO DOMAIN</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="popup.css">
 </head>
 <body>
-  <header class="system-header">
-    <img src="assets/rastro-logo.jpg" alt="RASTRO — Kit de investigación de fuentes abiertas">
-    <div class="module-id">
-      <strong>RASTRO · DOMAIN</strong>
-      <span><i></i>MÓDULO OPERATIVO</span>
+  <header class="brandbar">
+    <img class="emblem" src="assets/rastro-emblem.png" alt="" width="58" height="58">
+    <div class="wordmark">
+      <div class="wm-title">RASTRO <b>DOMAIN</b></div>
+      <div class="wm-sub">INVESTIGACIÓN DE DOMINIOS · OSINT</div>
     </div>
+    <div class="brand-status"><span class="dot"></span>OPERATIVO <em id="versionTag">v0.3.2</em></div>
   </header>
 
   <main>
     <section class="search-panel">
-      <div class="eyebrow">INVESTIGACIÓN DE DOMINIOS</div>
-      <h1>ANÁLISIS DE DOMINIO</h1>
-      <p class="intro">Introduce un dominio o una URL. La extensión correlaciona WHOIS/RDAP del registrador, DNS (A, AAAA, NS, MX, TXT) y la empresa/ISP que aloja el servidor, sin necesidad de claves API.</p>
       <form id="searchForm" autocomplete="off">
-        <label for="domainInput">Dominio investigado</label>
+        <label for="domainInput">Dominio, URL o correo investigado</label>
         <div class="input-row">
-          <input id="domainInput" type="text" inputmode="url" spellcheck="false" placeholder="Ej.: ejemplo.com, https://www.ejemplo.com/ruta o remitente@ejemplo.com" aria-describedby="inputHelp">
+          <input id="domainInput" class="ip-input" type="text" spellcheck="false" placeholder="ejemplo.com · https://login.ejemplo.com/x · remitente@ejemplo.com" aria-describedby="inputHelp">
           <button id="pasteBtn" class="btn secondary" type="button" title="Pegar desde el portapapeles">PEGAR</button>
-          <button id="analyzeBtn" class="btn primary" type="submit">ANALIZAR DOMINIO</button>
+          <button id="analyzeBtn" class="btn primary" type="submit">ANALIZAR</button>
         </div>
-        <div id="inputHelp" class="input-help">También reconoce un dominio dentro de una URL, de una dirección de correo (útil para phishing) o de texto copiado, o clic derecho → "RASTRO DOMAIN: analizar" sobre cualquier selección de una página. Si el host tiene subdominio, se resuelve el DNS del host completo y el WHOIS del dominio raíz.</div>
-        <label for="caseRefInput" class="case-label">Expediente / referencia (opcional)</label>
-        <input id="caseRefInput" class="case-input" type="text" spellcheck="false" placeholder="Ej.: DIL 1234/2026">
+        <div id="inputHelp" class="input-help">Extrae el dominio de una URL, de un correo (también «Nombre &lt;a@b.com&gt;») o de un texto, incluso desactivado (ejemplo[.]com, hxxps://). Con subdominio se resuelve el DNS del host completo y el WHOIS del dominio registrable. Clic derecho → «RASTRO DOMAIN: analizar». Atajo: Alt+Shift+D.</div>
+        <div class="field-row">
+          <div class="field">
+            <label for="caseRefInput">Expediente / referencia</label>
+            <input id="caseRefInput" type="text" spellcheck="false" placeholder="Ej.: Caso 1234/2026">
+          </div>
+          <div class="field">
+            <label for="eventInput">Fecha y hora del hecho <span id="tzLabel" class="tz"></span></label>
+            <input id="eventInput" type="datetime-local" step="1">
+          </div>
+        </div>
       </form>
       <div id="errorBox" class="error" role="alert" hidden></div>
     </section>
 
+    <section id="recent" class="recent" hidden>
+      <div class="recent-head"><span>CONSULTAS RECIENTES</span><button id="recentAllBtn" class="link-btn" type="button">VER HISTORIAL</button></div>
+      <div id="recentList"></div>
+    </section>
+
     <section id="loading" class="loading" hidden aria-live="polite">
       <div class="spinner"></div>
-      <div><strong>CONSULTANDO FUENTES</strong><span id="loadingText">Preparando análisis…</span></div>
+      <div class="loading-txt"><strong>CONSULTANDO FUENTES EN PARALELO</strong><span id="loadingText">Preparando…</span>
+        <div class="progress"><i id="progressBar"></i></div></div>
+      <button id="cancelBtn" class="btn ghost small" type="button">CANCELAR</button>
     </section>
 
     <section id="results" hidden>
@@ -44,17 +58,16 @@
         <div><span>OBJETIVO</span><strong id="caseDomain">—</strong></div>
         <div><span>TIPO</span><strong id="caseType">—</strong></div>
         <div><span>CONSULTA UTC</span><strong id="caseTime">—</strong></div>
-        <div><span>FUENTES</span><strong id="sourceCount">0/0</strong></div>
+        <div><span>FUENTES</span><strong id="sourceCount">—</strong></div>
       </div>
-
-      <div id="warnings"></div>
-      <div id="infraFlag" class="infra-flag" hidden></div>
+      <div id="flags" class="flags"></div>
 
       <nav class="tabs" aria-label="Secciones del informe">
         <button class="tab active" data-tab="summary" type="button">RESUMEN</button>
-        <button class="tab" data-tab="registration" type="button">REGISTRO / WHOIS</button>
-        <button class="tab" data-tab="servers" type="button">SERVIDORES Y DNS</button>
-        <button class="tab" data-tab="pivots" type="button">PIVOTES OSINT</button>
+        <button class="tab" data-tab="registration" type="button">REGISTRO</button>
+        <button class="tab" data-tab="dns" type="button">DNS Y SERVIDOR</button>
+        <button class="tab" data-tab="hist" type="button">HISTÓRICO</button>
+        <button class="tab" data-tab="pivots" type="button">PIVOTES</button>
         <button class="tab" data-tab="sources" type="button">FUENTES</button>
         <button class="tab" data-tab="history" type="button">HISTORIAL</button>
       </nav>
@@ -64,86 +77,137 @@
           <article class="metric"><span>REGISTRADOR</span><strong id="mRegistrar">—</strong><small id="mRegistrarId">—</small></article>
           <article class="metric"><span>ANTIGÜEDAD / VIGENCIA</span><strong id="mAge">—</strong><small id="mExpiry">—</small></article>
           <article class="metric"><span>SERVIDOR (IP PRINCIPAL)</span><strong id="mIp">—</strong><small id="mIpLocation">—</small></article>
-          <article class="metric"><span>EMPRESA / ISP DEL SERVIDOR</span><strong id="mHostOrg">—</strong><small id="mAsn">—</small></article>
+          <article class="metric"><span>EMPRESA QUE ALOJA</span><strong id="mHostOrg">—</strong><small id="mAsn">—</small></article>
         </div>
         <article class="panel">
           <div class="panel-title"><h2>VALORACIÓN OPERATIVA</h2><span class="badge neutral">ORIENTATIVA</span></div>
           <div id="assessment" class="assessment"></div>
         </article>
         <article class="panel">
-          <div class="panel-title"><h2>DATOS PRINCIPALES</h2></div>
-          <dl id="mainFacts" class="facts"></dl>
+          <div class="panel-title"><h2>IDENTIFICACIÓN DE LA CONSULTA</h2></div>
+          <dl id="idFacts" class="facts"></dl>
         </article>
       </section>
 
       <section id="tab-registration" class="tab-panel">
         <article class="panel">
-          <div class="panel-title"><h2>RDAP / WHOIS DEL DOMINIO</h2><a id="rdapRaw" class="text-link" href="#" target="_blank" rel="noreferrer">ABRIR RESPUESTA</a></div>
-          <dl id="rdapFacts" class="facts"></dl>
+          <div class="panel-title"><h2>RDAP / WHOIS DEL DOMINIO</h2><a id="rdapRaw" class="text-link" href="#" target="_blank" rel="noreferrer">RESPUESTA ORIGINAL ↗</a></div>
+          <dl id="regFacts" class="facts"></dl>
+        </article>
+        <article class="panel">
+          <div class="panel-title"><h2>CONTACTOS DE ABUSO</h2><span id="abuseBadge" class="badge neutral">—</span></div>
+          <div id="abuseContacts" class="contact-list"></div>
+          <p class="caveat">El contacto de abuso del registrador sirve para pedir suspensión o preservación; el del alojamiento, para los registros del servidor. Verificar antes de remitir.</p>
         </article>
         <article class="panel">
           <div class="panel-title"><h2>ENTIDADES DEL REGISTRO</h2></div>
           <div id="entities" class="entity-list"></div>
-          <p class="caveat">Muchos registradores ocultan los datos del titular por normativa de protección de datos (p. ej. GDPR). La ausencia de un contacto no es indicio de nada por sí sola.</p>
+          <p class="caveat">Muchos registradores ocultan al titular por privacidad (GDPR). Su ausencia no es indicio de nada por sí sola.</p>
         </article>
       </section>
 
-      <section id="tab-servers" class="tab-panel">
+      <section id="tab-dns" class="tab-panel">
         <article class="panel">
           <div class="panel-title"><h2>REGISTROS DNS</h2></div>
           <dl id="dnsFacts" class="facts"></dl>
         </article>
         <article class="panel">
-          <div class="panel-title"><h2>EMPRESA QUE ALOJA EL SERVIDOR</h2><span id="hostBadge" class="badge neutral">SIN DATOS</span></div>
+          <div class="panel-title"><h2>SERVIDOR Y ALOJAMIENTO</h2><span id="hostBadge" class="badge neutral">—</span></div>
           <dl id="hostFacts" class="facts"></dl>
-          <p id="hostAbuse" class="caveat"></p>
         </article>
         <article class="panel">
-          <div class="panel-title"><h2>PROVEEDORES DETECTADOS (DNS / CORREO)</h2></div>
-          <div id="providerList" class="entity-list"></div>
-          <p class="caveat top">Detección heurística por coincidencia de texto en el nombre de los servidores. Orientativa, no concluyente.</p>
+          <div class="panel-title"><h2>PROVEEDORES DETECTADOS</h2></div>
+          <dl id="provFacts" class="facts"></dl>
+          <p class="caveat">Detección por coincidencia en nombres de servidores y ASN. Orientativa.</p>
+        </article>
+      </section>
+
+      <section id="tab-hist" class="tab-panel">
+        <article class="panel">
+          <div class="panel-title"><h2>HISTÓRICO Y CERTIFICADOS</h2><span class="badge neutral">crt.sh · Wayback</span></div>
+          <dl id="histFacts" class="facts"></dl>
+        </article>
+        <article class="panel" id="subsPanel" hidden>
+          <div class="panel-title"><h2>SUBDOMINIOS OBSERVADOS EN CERTIFICADOS</h2><span id="subsBadge" class="badge neutral">—</span></div>
+          <div id="subsList" class="chips"></div>
+          <p class="caveat">Nombres incluidos en certificados públicos (Certificate Transparency). Algunos pueden no existir ya.</p>
         </article>
       </section>
 
       <section id="tab-pivots" class="tab-panel">
-        <article class="panel">
-          <div class="panel-title"><h2>CONTRASTE EN FUENTES EXTERNAS</h2></div>
-          <p class="caveat top">Estos accesos no consultan automáticamente servicios externos. Abren el dominio o su IP en cada plataforma para que el investigador valore los resultados y sus condiciones de uso.</p>
-          <div id="pivotGrid" class="pivot-grid"></div>
-        </article>
+        <p class="caveat top">Accesos manuales: no se consultan hasta que los abres. Las marcadas «PEGAR» no admiten el dominio en la URL (se copia al portapapeles). Respeta las condiciones de uso de cada plataforma.</p>
+        <div id="pivotGroups"></div>
       </section>
 
       <section id="tab-sources" class="tab-panel">
         <article class="panel">
-          <div class="panel-title"><h2>TRAZABILIDAD DE CONSULTAS</h2></div>
+          <div class="panel-title"><h2>TRAZABILIDAD DE CONSULTAS</h2><button id="retryBtn" class="btn ghost small" type="button">REINTENTAR FALLOS</button></div>
           <div id="sourceList" class="source-list"></div>
           <p id="reportHash" class="report-hash">SHA-256: —</p>
         </article>
         <article class="panel notice-panel">
           <div class="panel-title"><h2>LÍMITES DEL RESULTADO</h2></div>
-          <p>El WHOIS/RDAP de un dominio puede estar total o parcialmente oculto por privacidad. Una IP resuelta no identifica por sí sola a una persona; puede corresponder a un proveedor de hosting compartido, un CDN o un balanceador. No todos los registros de dominio (especialmente algunos ccTLD) publican RDAP o permiten consulta entre orígenes: en esos casos el informe queda incompleto y se señala en "Fuentes". Contrasta siempre con los registros del registrador y del proveedor de hosting, y conserva la fecha/hora y zona horaria del hecho investigado.</p>
+          <p id="limitsText"></p>
         </article>
       </section>
 
       <section id="tab-history" class="tab-panel">
         <article class="panel">
-          <div class="panel-title"><h2>HISTORIAL DE CONSULTAS DE ESTE NAVEGADOR</h2><button id="clearHistoryBtn" class="btn ghost small" type="button">BORRAR</button></div>
+          <div class="panel-title"><h2>HISTORIAL DE ESTE NAVEGADOR</h2>
+            <span class="btn-group"><button id="csvHistoryBtn" class="btn ghost small" type="button">EXPORTAR CSV</button><button id="clearHistoryBtn" class="btn ghost small danger" type="button">BORRAR</button></span></div>
           <div id="historyList" class="history-list"></div>
-          <p class="caveat top">El historial se guarda solo en este navegador (chrome.storage.local), no se envía a ningún servidor. Útil como registro de continuidad, no sustituye la cadena de custodia formal del expediente.</p>
+          <p class="caveat top">Se guarda solo en este navegador (chrome.storage.local). Incluye el SHA-256 de cada informe y de cada captura exportada. Pulsa una fila para repetir la consulta.</p>
         </article>
       </section>
 
       <div class="actions">
-        <button id="copyBtn" class="btn secondary" type="button">COPIAR RESUMEN</button>
-        <button id="txtBtn" class="btn secondary" type="button">EXPORTAR TXT</button>
-        <button id="htmlBtn" class="btn secondary" type="button">EXPORTAR HTML</button>
-        <button id="pdfBtn" class="btn secondary" type="button">IMPRIMIR / PDF</button>
-        <button id="newBtn" class="btn ghost" type="button">NUEVA CONSULTA</button>
+        <button id="captureBtn" class="btn primary wide" type="button">CAPTURA PARA INFORME</button>
+        <button id="copyBtn" class="btn secondary" type="button">COPIAR TEXTO</button>
+        <button id="txtBtn" class="btn secondary" type="button">TXT</button>
+        <button id="htmlBtn" class="btn secondary" type="button">HTML</button>
+        <button id="jsonBtn" class="btn secondary" type="button" title="Respuestas originales de cada fuente">JSON</button>
+        <button id="newBtn" class="btn ghost" type="button">NUEVA</button>
       </div>
     </section>
   </main>
 
-  <footer><span>Uso de apoyo a la investigación · Verificar antes de concluir</span><strong>Creado por S3GAD3</strong></footer>
-  <script src="popup.js"></script>
+  <div id="captureModal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="captureTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="captureTitle">CAPTURA PARA INFORME</h2>
+        <button id="closeModalBtn" class="btn ghost small" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-opts">
+        <fieldset class="seg">
+          <legend>Formato</legend>
+          <label><input type="radio" name="capFormat" value="ficha" checked> Ficha resumen (&lt; ¼ de folio)</label>
+          <label><input type="radio" name="capFormat" value="completo"> Informe completo (alargado)</label>
+        </fieldset>
+      </div>
+      <div id="longOpts" class="modal-opts" hidden>
+        <fieldset class="seg">
+          <legend>Ancho</legend>
+          <label><input type="radio" name="capWidth" value="completo" checked> Página completa</label>
+          <label><input type="radio" name="capWidth" value="estrecho"> Columna estrecha</label>
+        </fieldset>
+        <fieldset class="seg">
+          <legend>Incluir</legend>
+          <label><input type="checkbox" id="capAssessment" checked> Valoración</label>
+          <label><input type="checkbox" id="capSources" checked> Fuentes</label>
+          <label><input type="checkbox" id="capAbuse" checked> Contactos abuso</label>
+        </fieldset>
+      </div>
+      <div class="modal-actions">
+        <button id="copyImgBtn" class="btn primary" type="button">COPIAR IMAGEN</button>
+        <button id="pngBtn" class="btn secondary" type="button">DESCARGAR PNG</button>
+        <button id="pdfBtn" class="btn secondary" type="button">DESCARGAR PDF</button>
+      </div>
+      <p id="captureStatus" class="capture-status"></p>
+      <div class="preview"><img id="capturePreview" alt="Vista previa de la captura"></div>
+    </div>
+  </div>
+
+  <footer><span>Apoyo a la investigación · Verificar antes de concluir</span><strong>Creado por S3GAD3</strong></footer>
+  <script type="module" src="popup.js"></script>
 </body>
 </html>

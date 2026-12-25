@@ -1,39 +1,34 @@
-"use strict";
+// Service worker MV3.
+// - Menú contextual «RASTRO DOMAIN: analizar» sobre texto seleccionado
+//   (dominio, URL, remitente de un correo...).
+// - Precarga semanal de los bootstrap RDAP de IANA (dominios e IP), para que
+//   la primera consulta vaya directa al registro correcto.
+// No envía ningún dominio investigado: el análisis ocurre siempre en el popup.
 
-// Service worker MV3. Crea un menú contextual para lanzar RASTRO DOMAIN
-// sobre cualquier texto seleccionado en una página (dominio suelto, URL,
-// remitente de un correo, etc.). No hace peticiones de red: solo guarda
-// la selección y abre el popup. El análisis real ocurre siempre en
-// popup.js, con el usuario viéndolo.
+import { rdapDomainBase, rdapIpBase } from "./lib/sources.js";
 
 const MENU_ID = "rastro-domain-analyze";
 
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.contextMenus.create({
-    id: MENU_ID,
-    title: 'RASTRO DOMAIN: analizar "%s"',
-    contexts: ["selection"]
-  });
+  chrome.contextMenus.create({ id: MENU_ID, title: 'RASTRO DOMAIN: analizar "%s"', contexts: ["selection", "link"] });
+  warmBootstrap();
 });
+chrome.runtime.onStartup.addListener(warmBootstrap);
+
+function warmBootstrap() {
+  rdapDomainBase("example.com").catch(() => {});
+  rdapIpBase("192.0.2.1").catch(() => {});
+  rdapIpBase("2001:db8::1").catch(() => {});
+}
 
 chrome.contextMenus.onClicked.addListener(async (info) => {
   if (info.menuItemId !== MENU_ID) return;
-  const selection = String(info.selectionText || "").trim();
+  const selection = String(info.selectionText || info.linkUrl || "").trim().slice(0, 500);
   if (!selection) return;
-
   await chrome.storage.local.set({ pendingQuery: selection });
-
-  // Disponible desde Chrome 116 y navegadores basados en Chromium recientes.
-  // Si no existe, el usuario abre el popup manualmente y pendingQuery se
-  // recoge igualmente al cargar (ver popup.js).
   if (chrome.action?.openPopup) {
-    try {
-      await chrome.action.openPopup();
-      return;
-    } catch {
-      /* El navegador no permitió abrir el popup automáticamente. */
-    }
+    try { await chrome.action.openPopup(); return; } catch { /* sin permiso para abrirlo automáticamente */ }
   }
   chrome.action.setBadgeText({ text: "1" });
-  chrome.action.setBadgeBackgroundColor({ color: "#1976c5" });
+  chrome.action.setBadgeBackgroundColor({ color: "#fc7408" });
 });

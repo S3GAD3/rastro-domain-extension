@@ -26,7 +26,7 @@ Extensión de navegador del **Kit RASTRO** (hermana de RASTRO IP) para investiga
 
 1. Descomprime el ZIP.
 2. Abre `chrome://extensions` o `edge://extensions` y activa **Modo de desarrollador**.
-3. **Cargar descomprimida** → carpeta `RASTRO-DOMAIN-v0.3.1`. Requiere Chrome/Edge 116+.
+3. **Cargar descomprimida** → carpeta `RASTRO-DOMAIN-v0.3.2`. Requiere Chrome/Edge 116+.
 
 Si actualizas desde la 0.2.0, elimina la anterior o pulsa «Actualizar»: hay permisos nuevos para las fuentes añadidas.
 
@@ -38,7 +38,7 @@ Si actualizas desde la 0.2.0, elimina la anterior o pulsa «Actualizar»: hay pe
 
 1. Introduce dominio/URL/correo, referencia del caso y fecha y hora de referencia. **ANALIZAR**.
 2. Revisa alertas y pestañas; si algo falló, **Fuentes → Reintentar fallos**.
-3. **CAPTURA PARA ATESTADO** (así se llama hoy el botón) → **COPIAR IMAGEN** (Ctrl+V en el documento) o **DESCARGAR PNG/PDF**.
+3. **CAPTURA PARA INFORME** → **COPIAR IMAGEN** (Ctrl+V en el documento) o **DESCARGAR PNG/PDF**.
 4. Anota en tu informe el SHA-256 del archivo si necesitas acreditar su integridad.
 
 ## Permisos
